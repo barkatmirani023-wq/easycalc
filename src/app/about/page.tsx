@@ -1,0 +1,3 @@
+import type { Metadata } from 'next';
+export const metadata: Metadata = { title: 'About EasyCalc', description: 'EasyCalc is a free site with 290 simple calculators.' };
+export default function About(){ return <div className="max-w-3xl mx-auto px-4 py-10"><h1 className="text-3xl font-bold">About EasyCalc</h1><p className="mt-4 text-lg">EasyCalc is a free calculator site. We built it to make daily maths simple. No clutter. No signup. Just type a number and see the answer.</p><p className="mt-4">We cover finance, math, health, home, business, dates, units, science, everyday life, crypto and travel. Every calculator runs in your browser. Your numbers stay on your device.</p></div>; }
