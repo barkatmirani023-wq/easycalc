@@ -2,6 +2,9 @@
 // and a simple history of recent calculations. No signup, no backend.
 export interface HistoryEntry { slug: string; name: string; result: string; at: number }
 
+import { DEFAULT_CURRENCY_CODE, isCurrencyCode } from './currency';
+
+const CURRENCY_KEY = 'easycalc:currency';
 const FAV_KEY = 'easycalc:favorites';
 const RECENT_KEY = 'easycalc:recent';
 const HISTORY_KEY = 'easycalc:history';
@@ -56,3 +59,21 @@ export function pushHistory(entry: HistoryEntry) {
   write(HISTORY_KEY, [entry, ...prev].slice(0, 8));
 }
 export function clearHistory() { write(HISTORY_KEY, []); }
+
+// Currency choice, saved on this device. USD is the default.
+export function getCurrencyCode(): string {
+  if (typeof window === 'undefined') return DEFAULT_CURRENCY_CODE;
+  try {
+    const raw = window.localStorage.getItem(CURRENCY_KEY);
+    return raw && isCurrencyCode(raw) ? raw : DEFAULT_CURRENCY_CODE;
+  } catch { return DEFAULT_CURRENCY_CODE; }
+}
+export function setCurrencyCode(code: string) {
+  if (!isCurrencyCode(code)) return;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CURRENCY_KEY, code);
+    window.dispatchEvent(new Event('easycalc:currency'));
+    window.dispatchEvent(new Event('easycalc:changed'));
+  } catch { /* storage blocked — stay silent */ }
+}

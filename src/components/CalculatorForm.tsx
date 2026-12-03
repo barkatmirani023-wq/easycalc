@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compute } from '../lib/formulas';
 import type { Calculator } from '../lib/types';
-import { clearHistory, getHistory, isFavorite, pushHistory, recordVisit, toggleFavorite, type HistoryEntry } from '../lib/storage';
+import { MONEY_INPUT_KEYS, formatMoney } from '../lib/currency';
+import { clearHistory, getCurrencyCode, getHistory, isFavorite, pushHistory, recordVisit, toggleFavorite, type HistoryEntry } from '../lib/storage';
 import ScientificKeypad from './ScientificKeypad';
 
 export default function CalculatorForm({ calc }: { calc: Calculator }) {
@@ -10,6 +11,19 @@ export default function CalculatorForm({ calc }: { calc: Calculator }) {
   const [copied, setCopied] = useState(false);
   const [fav, setFav] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  // Selected currency, saved on this device. USD is the default. Money
+  // results show in this currency and money amounts are typed in it.
+  const [currency, setCurrency] = useState(() => getCurrencyCode());
+  useEffect(() => {
+    const sync = () => setCurrency(getCurrencyCode());
+    window.addEventListener('easycalc:currency', sync);
+    window.addEventListener('easycalc:changed', sync);
+    return () => {
+      window.removeEventListener('easycalc:currency', sync);
+      window.removeEventListener('easycalc:changed', sync);
+    };
+  }, []);
+  const hasMoney = calc.outputs.some((o) => o.format === 'currency');
   const results = useMemo(() => { try { return compute(calc.kind, values, calc.params || {}); } catch { return {}; } }, [values, calc]);
   const fmt = (key: string, v: unknown) => {
     const out = calc.outputs.find(o => o.key === key);
@@ -20,7 +34,7 @@ export default function CalculatorForm({ calc }: { calc: Calculator }) {
       return String(v ?? '');
     }
     if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
-    if (out?.format === 'currency') return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+    if (out?.format === 'currency') return formatMoney(v, currency);
     if (out?.format === 'percent') return v.toFixed(2) + '%';
     return v.toLocaleString('en-US', { maximumFractionDigits: out?.decimals ?? 2 });
   };
@@ -52,7 +66,7 @@ export default function CalculatorForm({ calc }: { calc: Calculator }) {
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-white border rounded-2xl p-5 shadow-sm">
           {calc.inputs.map(inp => (
-            <label key={inp.key} className="block mb-4"><span className="block font-medium mb-1 text-base">{inp.label}{inp.unit ? ` (${inp.unit})` : ''}</span>
+            <label key={inp.key} className="block mb-4"><span className="block font-medium mb-1 text-base">{inp.label}{hasMoney && inp.type === 'number' && MONEY_INPUT_KEYS.has(inp.key) ? ` (${currency})` : ''}{inp.unit ? ` (${inp.unit})` : ''}</span>
               {inp.type === 'select' ? (
                 <select aria-label={inp.label} className="w-full border-2 rounded-xl px-4 py-5 text-lg bg-white" value={String(values[inp.key])} onChange={e => setValues({ ...values, [inp.key]: inp.options?.find(o => String(o.value) === e.target.value)?.value ?? e.target.value })}>{inp.options?.map(o => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select>
               ) : inp.type === 'date' ? (
@@ -62,7 +76,7 @@ export default function CalculatorForm({ calc }: { calc: Calculator }) {
               )}
             </label>
           ))}
-          <p className="text-sm text-slate-500">Results update as you type — no signup needed</p>
+          <p className="text-sm text-slate-500">Results update as you type — no signup needed{hasMoney ? ` • Amounts are in ${currency}` : ''}</p>
         </div>
         <div className="bg-brand-50 border border-brand-100 rounded-2xl p-5">
           <div className="flex items-start justify-between gap-3">

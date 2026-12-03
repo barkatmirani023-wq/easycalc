@@ -1,6 +1,10 @@
 import { compute } from '../src/lib/formulas';
 import { calculators } from '../src/lib/calculators';
 import { categories } from '../src/lib/categories';
+import { CURRENCIES, DEFAULT_CURRENCY_CODE, convertCurrency, formatMoney } from '../src/lib/currency';
+import { calculatorImage, TOPIC_IMAGES } from '../src/lib/images';
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
 type Case = { name: string; kind: string; values: Record<string, number | string>; params?: Record<string, number | string>; key: string; expected: number; tol: number };
 const cases: Case[] = [
   { name: 'Mortgage PMT', kind: 'loan-payment', values: { principal: 200000, rate: 6, years: 30 }, key: 'monthly', expected: 1199.10, tol: 1 },
@@ -52,7 +56,35 @@ for (const cat of categories) {
   if (/[.,_-]/.test(stripNumbers(cat.description)) || /[.,_-]/.test(stripNumbers(cat.name))) { console.log(`PUNCT  category ${cat.slug}: "${cat.description}"`); punctBad++; }
 }
 if (punctBad === 0) { pass++; console.log('PASS | visible text has zero comma dot hyphen underscore'); } else { console.log(`FAIL | visible text has zero comma dot hyphen underscore | ${punctBad} texts still have one`); }
-const totalChecks = cases.length + 1;
+// Currency changer: 10 currencies, USD is the default, money results show
+// the selected symbol and code, and the static rates table converts.
+const currencyChecks: Array<[string, boolean, string]> = [
+  ['currency list has 10 currencies', CURRENCIES.length === 10, `got ${CURRENCIES.length}`],
+  ['default currency is USD', DEFAULT_CURRENCY_CODE === 'USD', `got ${DEFAULT_CURRENCY_CODE}`],
+  ['Mortgage result is $1,199.10 USD by default', formatMoney(1199.10, 'USD') === '$1,199.10 USD', `got ${formatMoney(1199.10, 'USD')}`],
+  ['Mortgage result shows Rs and PKR when PKR is selected', formatMoney(1199.10, 'PKR') === 'Rs1,199.10 PKR', `got ${formatMoney(1199.10, 'PKR')}`],
+  ['100 USD converts to about 28000 PKR', Math.abs(convertCurrency(100, 'USD', 'PKR') - 28000) < 0.01, `got ${convertCurrency(100, 'USD', 'PKR')}`],
+  ['100 USD converts to about 92 EUR', Math.abs(convertCurrency(100, 'USD', 'EUR') - 92) < 0.01, `got ${convertCurrency(100, 'USD', 'EUR')}`],
+];
+for (const [name, ok, detail] of currencyChecks) {
+  if (ok) { pass++; console.log(`PASS | ${name} | ${detail}`); } else { console.log(`FAIL | ${name} | ${detail}`); }
+}
+// Relevant image per calculator: every calculator resolves to its own
+// subtopic illustration, the file exists, and at least 60 distinct
+// topic images are in use, so cards and pages do not all share one picture.
+const imageSet = new Set(calculators.map((c) => calculatorImage(c)));
+let imageBad = 0;
+for (const c of calculators) {
+  const file = join(process.cwd(), 'public', calculatorImage(c));
+  if (!existsSync(file) || !readFileSync(file, 'utf8').startsWith('<svg')) { console.log(`IMAGE  ${c.slug}: missing ${calculatorImage(c)}`); imageBad++; }
+}
+for (const topic of TOPIC_IMAGES) {
+  const file = join(process.cwd(), 'public', 'images', 'topics', `${topic}.svg`);
+  if (!existsSync(file)) { console.log(`IMAGE  topic file missing: ${topic}`); imageBad++; }
+}
+const imageOk = imageBad === 0 && imageSet.size >= 60;
+if (imageOk) { pass++; console.log(`PASS | relevant image per calculator | ${imageSet.size} distinct images for ${calculators.length} calculators`); } else { console.log(`FAIL | relevant image per calculator | ${imageSet.size} distinct images, ${imageBad} bad files`); }
+const totalChecks = cases.length + 1 + currencyChecks.length + 1;
 console.log(`\nCalculators in data: ${calculators.length}`);
 console.log(`Tests: ${pass}/${totalChecks} passed`);
 if (pass !== totalChecks) process.exit(1);
