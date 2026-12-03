@@ -1,5 +1,6 @@
 import { compute } from '../src/lib/formulas';
 import { calculators } from '../src/lib/calculators';
+import { categories } from '../src/lib/categories';
 type Case = { name: string; kind: string; values: Record<string, number | string>; params?: Record<string, number | string>; key: string; expected: number; tol: number };
 const cases: Case[] = [
   { name: 'Mortgage PMT', kind: 'loan-payment', values: { principal: 200000, rate: 6, years: 30 }, key: 'monthly', expected: 1199.10, tol: 1 },
@@ -35,6 +36,23 @@ for (const c of cases) {
   if (ok) pass++;
   console.log(`${ok ? 'PASS' : 'FAIL'} | ${c.name} | expected ${c.expected} | actual ${actual}`);
 }
+// Punctuation audit: visible text has zero comma, dot, hyphen and
+// underscore. Only number punctuation is allowed: a decimal dot or a
+// thousands comma inside a number (22.86, $1,199.10). Dates are words
+// (1 Jan 2026), so an ISO date in visible text is a failure too.
+const stripNumbers = (s: string) => s.replace(/\d[\d,]*\.\d+/g, 'NUM').replace(/\d,\d/g, 'NUM');
+let punctBad = 0;
+for (const c of calculators) {
+  const texts = [c.name, c.description, c.example, ...c.inputs.map((i) => i.label), ...c.outputs.map((o) => o.label), ...c.steps, ...c.faqs.flatMap((f) => [f.q, f.a])];
+  for (const text of texts) {
+    if (/[.,_-]/.test(stripNumbers(text))) { console.log(`PUNCT  ${c.slug}: "${text}"`); punctBad++; }
+  }
+}
+for (const cat of categories) {
+  if (/[.,_-]/.test(stripNumbers(cat.description)) || /[.,_-]/.test(stripNumbers(cat.name))) { console.log(`PUNCT  category ${cat.slug}: "${cat.description}"`); punctBad++; }
+}
+if (punctBad === 0) { pass++; console.log('PASS | visible text has zero comma dot hyphen underscore'); } else { console.log(`FAIL | visible text has zero comma dot hyphen underscore | ${punctBad} texts still have one`); }
+const totalChecks = cases.length + 1;
 console.log(`\nCalculators in data: ${calculators.length}`);
-console.log(`Tests: ${pass}/${cases.length} passed`);
-if (pass !== cases.length) process.exit(1);
+console.log(`Tests: ${pass}/${totalChecks} passed`);
+if (pass !== totalChecks) process.exit(1);
