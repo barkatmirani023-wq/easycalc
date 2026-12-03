@@ -54,11 +54,11 @@ export default function CalculatorForm({ calc }: { calc: Calculator }) {
           {calc.inputs.map(inp => (
             <label key={inp.key} className="block mb-4"><span className="block font-medium mb-1 text-base">{inp.label}{inp.unit ? ` (${inp.unit})` : ''}</span>
               {inp.type === 'select' ? (
-                <select aria-label={inp.label} className="w-full border rounded-lg px-3 py-4 text-lg" value={String(values[inp.key])} onChange={e => setValues({ ...values, [inp.key]: inp.options?.find(o => String(o.value) === e.target.value)?.value ?? e.target.value })}>{inp.options?.map(o => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select>
+                <select aria-label={inp.label} className="w-full border-2 rounded-xl px-4 py-5 text-lg bg-white" value={String(values[inp.key])} onChange={e => setValues({ ...values, [inp.key]: inp.options?.find(o => String(o.value) === e.target.value)?.value ?? e.target.value })}>{inp.options?.map(o => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select>
               ) : inp.type === 'date' ? (
-                <input type="date" aria-label={inp.label} className="w-full border rounded-lg px-3 py-4 text-lg" value={String(values[inp.key])} onChange={e => setValues({ ...values, [inp.key]: e.target.value })} />
+                <input type="date" aria-label={inp.label} className="w-full border-2 rounded-xl px-4 py-5 text-lg" value={String(values[inp.key])} onChange={e => setValues({ ...values, [inp.key]: e.target.value })} />
               ) : (
-                <input type="number" inputMode="decimal" aria-label={inp.label} className="w-full border rounded-lg px-3 py-4 text-lg" placeholder={inp.placeholder || inp.label} value={String(values[inp.key])} min={inp.min} max={inp.max} onChange={e => setValues({ ...values, [inp.key]: e.target.value === '' ? '' : Number(e.target.value) })} />
+                <input type="number" inputMode="decimal" aria-label={inp.label} className="w-full border-2 rounded-xl px-4 py-5 text-lg" placeholder={inp.placeholder || inp.label} value={String(values[inp.key])} min={inp.min} max={inp.max} onChange={e => setValues({ ...values, [inp.key]: e.target.value === '' ? '' : Number(e.target.value) })} />
               )}
             </label>
           ))}
@@ -69,11 +69,11 @@ export default function CalculatorForm({ calc }: { calc: Calculator }) {
             <h2 className="font-bold text-lg">Your result</h2>
             <button onClick={onFav} aria-pressed={fav} className={`shrink-0 rounded-full px-3 py-2 text-sm font-bold ${fav ? 'bg-amber-400 text-slate-900' : 'bg-white border'}`}>{fav ? '★ Saved to favorites' : '☆ Save to favorites'}</button>
           </div>
-          <div className="mt-4 space-y-3">{calc.outputs.map((o, idx) => (<div key={o.key} className="bg-white rounded-xl p-4 flex justify-between gap-4"><span className="text-slate-600">{o.label}</span><strong className={idx === 0 ? 'text-3xl text-brand-700' : 'text-xl text-brand-700'}>{fmt(o.key, results[o.key])}</strong></div>))}</div>
-          <div className="flex flex-wrap gap-2 mt-4 no-print">
-            <button onClick={copyText} className="bg-brand-600 text-white px-4 py-3 rounded-lg font-bold">{copied ? 'Copied' : 'Copy result'}</button>
-            <button onClick={share} className="border px-4 py-3 rounded-lg bg-white font-bold">Share</button>
-            <button onClick={() => window.print()} className="border px-4 py-3 rounded-lg bg-white font-bold">Print</button>
+          <div className="mt-4 space-y-3">{calc.outputs.map((o, idx) => (<div key={o.key} className="bg-white rounded-2xl p-5 flex justify-between gap-4 items-center"><span className="text-slate-600 text-lg">{o.label}</span><strong className={idx === 0 ? 'text-4xl text-brand-700' : 'text-2xl text-brand-700'}>{fmt(o.key, results[o.key])}</strong></div>))}</div>
+          <div className="flex flex-wrap gap-3 mt-5 no-print">
+            <button onClick={copyText} className="bg-brand-600 text-white px-6 py-4 rounded-xl font-bold text-lg">{copied ? 'Copied' : 'Copy result'}</button>
+            <button onClick={share} className="border px-6 py-4 rounded-xl bg-white font-bold text-lg">Share</button>
+            <button onClick={() => window.print()} className="border px-6 py-4 rounded-xl bg-white font-bold text-lg">Print</button>
           </div>
         </div>
       </div>

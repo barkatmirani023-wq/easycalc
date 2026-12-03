@@ -3,4 +3,11 @@
 @tailwind utilities;
 body{font-family:ui-sans-system,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111827;background:#fff}
 input,select{font-size:16px}
+html{scroll-behavior:smooth}
+::selection{background:#dbeafe;color:#1e3a8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.card-img{transition:transform .25s ease,box-shadow .25s ease}
+a:hover .card-img{transform:scale(1.03)}
+.cat-strip{scrollbar-width:none}
+.cat-strip::-webkit-scrollbar{display:none}
 @media print{.no-print{display:none!important}}
